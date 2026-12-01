@@ -50,7 +50,7 @@ def compile_tex(tex, cwd, tolerant=False):
     if tolerant:  # the size probe only needs to reach \begin{document}
         cmd = [c for c in cmd if c != "-halt-on-error"]
         if e == "tectonic":
-            cmd[3:3] = ["-Z", "continue-on-errors"]
+            cmd[3:3] = ["--print", "-Z", "continue-on-errors"]  # --print: the log file is not always kept
     pdf = Path(cwd) / f"{stem}.pdf"
     pdf.unlink(missing_ok=True)   # a stale PDF must never pass as a fresh build
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=300)
@@ -70,7 +70,8 @@ def cmd_measure(a):
              r"\typeout{AFM bodysize=\f@size pt}\typeout{AFM bodyfont=\f@family}\makeatother x\end{document}")
     head = text.split(r"\begin{document}", 1)
     if engine() in ("tectonic", "xelatex"):  # pdfTeX-only bits that do not affect page geometry
-        head[0] = r"\providecommand\pdfinfo[1]{}" + re.sub(r"(?m)^[^%\n]*\\usepackage(\[[^\]]*\])?\{axessibility\}", "", head[0])
+        head[0] = (r"\providecommand\pdfinfo[1]{}\providecommand\pdfglyphtounicode[2]{}"
+                   r"\ifdefined\pdfgentounicode\else\newcount\pdfgentounicode\fi ") + re.sub(r"(?m)^[^%\n]*\\usepackage(\[[^\]]*\])?\{axessibility\}", "", head[0])
     with tempfile.TemporaryDirectory() as td:
         shutil.copytree(src.parent, td, dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns(".git", "*.pdf.bak", "node_modules"))
@@ -82,7 +83,10 @@ def cmd_measure(a):
         sys.exit("probe failed; use the table in references/venues.md")
     pts = {k: float(v[:-2]) for k, v in vals.items() if v.endswith("pt")}
     body = head[1]
-    if pts["columnwidth"] >= pts["textwidth"] - 1 and re.search(r"^[^%\n]*\\twocolumn\s*\[", body, re.M):
+    # ICML calls \twocolumn[...] in the body; two-column acmart formats do it inside \maketitle
+    late = (re.search(r"^[^%\n]*\\twocolumn\s*\[", body, re.M)
+            or re.search(r"^[^%\n]*\\documentclass\s*\[[^\]]*(sigconf|sigplan|sigchi|siggraph|acmtog|acmengage)[^\]]*\]\s*\{acmart\}", text, re.M))
+    if pts["columnwidth"] >= pts["textwidth"] - 1 and late:
         pts["columnwidth"] = (pts["textwidth"] - pts["columnsep"]) / 2
     two = pts["columnwidth"] < pts["textwidth"] - 1
     print(f"layout     : {'two-column' if two else 'one-column'}")

@@ -13,7 +13,7 @@ Prefer `figtool.py measure main.tex`: it reads the user's actual template. Templ
 | ACL, EMNLP, NAACL, EACL | 6.30in / 16.00cm | 3.03in / 7.70cm | times | measured, acl-style-files |
 | IEEE conf. / journal (ICRA, IROS, TPAMI) | 7.14in / 18.14cm | 3.49in / 8.86cm | times | measured, IEEEtran |
 | IJCAI | 7.00in / 17.78cm | 3.375in / 8.57cm | times | not measured, confirm |
-| ACM sigconf (KDD, WWW, MM, SIGIR) | 7.00in / 17.8cm | 3.33in / 8.47cm | times | not measured, confirm |
+| ACM sigconf (KDD, WWW, MM, SIGIR) | 7.00in / 17.79cm | 3.34in / 8.48cm | times | measured, acmart |
 | AISTATS, UAI | 6.75in / 17.14cm | 3.25in / 8.25cm | times | not measured, confirm |
 | JMLR / TMLR | 6.0in / 6.5in | same | cm | not measured, confirm |
 
