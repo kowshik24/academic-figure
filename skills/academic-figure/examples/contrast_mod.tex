@@ -1,0 +1,63 @@
+% Method: Mixture-of-Depths (Raposo et al., 2024). One-column, 16.60cm. Drawn from the arXiv draft with this skill.
+% Message  : MoD spends compute only on the k tokens a router picks, afresh at every layer.
+% Delta    : per-block top-k router that sends tokens through or around the WHOLE block (hero).
+% Archetype: contrast (a) + zoom (b)      Size: 16.60 x 5.0 cm
+% Objects  : token-by-layer compute maps; token column -> router weights -> k tokens -> block -> tokens
+% Edges    : x->router->top-k->f (eq.1 case 1); x -> + residual (all tokens); r_i -> x gate (sec. routing impl.)
+% Caption  : percentile definition, capacity, early-exit remark, maps are schematic
+\documentclass[border=0pt]{standalone}
+\usepackage[times]{acadfig}
+\afpalette{indigo}
+% compute map: \cmap{x}{list of processed cells (row-major, top row = last layer)}
+\newcommand{\cmap}[3]{\path (#1,2.40) pic (#3) {grid={rows=6,cols=8,s=.235,c=afA,hl={#2}}};}
+\begin{document}
+\begin{tikzpicture}[acadfig]
+\path[use as bounding box] (0,0) rectangle (16.60,5.0);
+\node[panel,anchor=west] at (.05,4.72) {(a) Where compute is spent};
+\cmap{1.42}{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48}{va}
+\cmap{3.60}{3,8,11,16,19,22,24,27,28,30,32,33,35,36,38,39,40,41,42,43,44,45,46,47,48}{ee}
+\cmap{5.78}{1,4,6,7,10,11,13,16,17,19,22,24,25,27,28,31,33,35,38,40,41,43,44,47}{mo}
+\draw[afH,line width=1.2pt,rounded corners=1pt] (mo-box.south west) rectangle (mo-box.north east);
+\foreach \x/\t in {1.42/Vanilla,3.60/Early exit}\node[lab] at (\x,3.36) {\t};
+\node[lab,text=afH] at (5.78,3.36) {\textbf{MoD}};
+\draw[flow,line width=.6pt] (.36,1.75)--(.36,3.05);\node[sub,rotate=90] at (.17,2.40) {layers};
+\draw[flow,line width=.6pt] (.52,1.52)--(2.32,1.52);\node[sub] at (1.42,1.28) {tokens};
+\path (3.05,1.28) pic {grid={rows=1,cols=1,s=.2,c=afA,hl={1}}};\node[sub,anchor=west] at (3.17,1.28) {processed};
+\path (5.05,1.28) pic {grid={rows=1,cols=1,s=.2}};\node[sub,anchor=west] at (5.17,1.28) {skipped};
+% ---- zoom: one row of the MoD map becomes the block on the right
+\draw[afH,line width=.9pt] ($(mo-box.south west)+(0,.47)$) rectangle ($(mo-box.south east)+(0,.705)$);
+\draw[zoom] ($(mo-box.south east)+(0,.705)$)--(7.15,4.42);\draw[zoom] ($(mo-box.south east)+(0,.47)$)--(7.15,.15);
+\begin{pgfonlayer}{background}\node[zone,hue=afA,fit={(7.15,.1)(16.55,4.45)},inner sep=0pt] {};\end{pgfonlayer}
+\node[panel,anchor=west] at (7.15,4.72) {(b) One MoD block};
+\def\y{2.15}
+\path (7.72,\y) pic (x) {tokens={n=8,dir=v,s=.27,c=afA!55}};
+\node[lab] at (7.72,.52) {$x^{l}$};
+% router: one scalar per token
+\node[hero,minimum height=2.55cm,minimum width=.62cm,fill=white] (R) at (8.78,\y) {\rotatebox{90}{\textbf{Router}}};
+\draw[flow] (x-box)--(R);
+\foreach \v [count=\i] in {.85,.30,1.0,.72,.22,.38,.80,.15}{
+  \pgfmathparse{\v>.55?1:0}\ifnum\pgfmathresult=1 \colorlet{bc}{afH}\else\colorlet{bc}{afMute!45}\fi
+  \fill[bc,rounded corners=.5pt] (9.45,0 |- x-\i) ++(0,-.085) rectangle ++(\v*1.05,.17);}
+\draw[draw=afLine,line width=.6pt] (9.45,.88)--(9.45,3.42);
+\draw[flow] (R)--(9.45,\y);
+\draw[afInk,densely dashed,line width=.7pt] (10.03,.82)--(10.03,3.48);
+\node[sub] at (9.98,.52) {weights $r_i$};
+% the k selected tokens
+\path (11.42,\y) pic (k) {tokens={n=4,dir=v,s=.27,c=afA}};
+\foreach \a/\b/\v in {1/1/.85,3/2/1.0,4/3/.72,7/4/.80}{\draw[afH!75,line width=.75pt] ({9.5+\v*1.05},0 |- x-\a) to[out=0,in=180] (11.24,0 |- k-\b);}
+\node[lab,text=afH] at (11.42,1.10) {\textbf{top-$k$}};
+% the expensive block, run on k tokens only
+\node[block,hue=afB,minimum width=1.5cm,minimum height=.66cm] (sa) at (13.0,2.62) {Self-attn};
+\node[block,hue=afB,minimum width=1.5cm,minimum height=.66cm] (ml) at (13.0,1.68) {MLP};
+\begin{pgfonlayer}{background}\node[zone dashed,hue=afB,fill=white,fit={(12.12,1.20)(13.88,3.10)},inner sep=0pt] (f) {};\end{pgfonlayer}
+\draw[flow] (sa)--(ml);
+\draw[main flow] (k-box)--(f.west |- 0,\y);
+\node[op] (m) at (14.45,\y) {$\times$};\node[op] (p) at (15.20,\y) {$+$};
+\draw[flow] (f.east |- 0,\y)--(m);\draw[flow] (m)--(p);
+\path (16.15,\y) pic (o) {tokens={n=8,dir=v,s=.27,colors={afA!85!black,afA!55,afA!85!black,afA!85!black,afA!55,afA!55,afA!85!black,afA!55}}};
+\draw[flow] (p)--(o-box);\node[lab] at (16.15,.52) {$x^{l+1}$};
+% residual rail (all tokens) and gate rail (router weights)
+\draw[flow] (x-box.north) |- (12,4.08) -| (p.north);\node[sub,halo,fill=afA!6] at (12.4,4.08) {residual};
+\draw[flow,draw=afH] (10.75,.52) -- (14.45,.52) -- (m.south);
+\end{tikzpicture}
+\end{document}

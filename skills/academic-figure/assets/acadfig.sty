@@ -1,0 +1,369 @@
+% acadfig.sty -- scientific drawing vocabulary for paper figures (TikZ).
+% Tested with Tectonic (XeTeX); standard packages only. No shell-escape, no external images.
+%
+%   \usepackage[times]{acadfig}   % math to match Times venues (NeurIPS ICML CVPR ACL AAAI...)
+%   \usepackage[cm]{acadfig}      % math to match Computer Modern venues (LNCS: ECCV, MICCAI)
+%
+% Conventions
+%   * All sizes are real centimetres. Never scale the picture: draw at print size.
+%   * Every pic is centred on its `at` point and owns a node `<name>-box` for arrows.
+%   * Pic options: w h d s n rows cols c cc kind seed hl mask (see references/vocabulary.md).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{acadfig}[2026/12/01 scientific figure vocabulary]
+\newif\ifaf@cm \af@cmfalse
+\DeclareOption{cm}{\af@cmtrue}
+\DeclareOption{times}{\af@cmfalse}
+\ProcessOptions\relax
+\RequirePackage[T1]{fontenc}
+\RequirePackage{amsmath,amssymb,bm}
+\ifaf@cm\else\renewcommand{\rmdefault}{ptm}\RequirePackage{newtxmath}\fi
+\RequirePackage[scaled=0.90]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\RequirePackage{tikz}
+\usetikzlibrary{calc,positioning,fit,backgrounds,arrows.meta,shapes.geometric,shapes.misc,shapes.symbols,decorations.pathreplacing,decorations.pathmorphing,bending,patterns}
+
+% ---------------------------------------------------------------- palette ---
+% Five roles. A = main method family, B = second stream, C = warm counterpoint,
+% D = third stream, H = hero accent (use ONLY on the paper's contribution).
+\definecolor{afInk}{HTML}{1F2933}
+\definecolor{afMute}{HTML}{6B7785}
+\definecolor{afLine}{HTML}{4A5663}
+\newcommand{\afsetpalette}[5]{%
+  \definecolor{afA}{HTML}{#1}\definecolor{afB}{HTML}{#2}\definecolor{afC}{HTML}{#3}%
+  \definecolor{afD}{HTML}{#4}\definecolor{afH}{HTML}{#5}}
+\newcommand{\afpalette}[1]{\csname afpal@#1\endcsname}
+\newcommand{\afdefpalette}[6]{\expandafter\def\csname afpal@#1\endcsname{\afsetpalette{#2}{#3}{#4}{#5}{#6}}}
+%               name      A      B      C      D      H
+\afdefpalette{lagoon} {1B8A9C}{5A6ACF}{E39A34}{6BAA5E}{D9432F}
+\afdefpalette{orchid} {7B57B2}{2F86C8}{E8963F}{3FA58C}{CF2E68}
+\afdefpalette{ember}  {C2623A}{3A78B0}{DDAA3F}{5F9A55}{8E1F4F}
+\afdefpalette{forest} {3A8A57}{2C7BA0}{DE9C2B}{8565B5}{CC3D55}
+\afdefpalette{indigo} {3E5CAD}{1F978A}{EE9B4C}{8A68BC}{DB3340}
+\afdefpalette{rose}   {BC4277}{4F72C4}{E9A941}{3E9F93}{6A1B9A}
+\afdefpalette{slate}  {4B5D75}{8493A8}{B9A26A}{6F8F8B}{C4420F}
+\afpalette{lagoon}
+\colorlet{afh}{afA}
+
+% ------------------------------------------------------------- typography ---
+\newcommand{\aflab}{\fontsize{8.4}{9.6}\selectfont}     % module labels
+\newcommand{\afsub}{\fontsize{7.6}{8.8}\selectfont}       % secondary labels
+\newcommand{\afhead}{\fontsize{9.3}{10.8}\selectfont\bfseries} % panel / zone titles
+
+% ------------------------------------------------------------ node styles ---
+\tikzset{
+  acadfig/.style={x=1cm,y=1cm,font=\aflab,text=afInk,line cap=round,line join=round,
+    every node/.append style={inner sep=2pt}},
+  hue/.code={\colorlet{afh}{#1}},
+  block/.style={draw=afh!82!black,fill=afh!16,line width=.65pt,rounded corners=2.2pt,
+    align=center,minimum height=.62cm,inner xsep=4pt,inner ysep=3pt},
+  solid block/.style={block,fill=afh!88,draw=afh!70!black,text=white,font=\aflab\bfseries},
+  data/.style={block,rounded corners=0pt},
+  frozen/.style={block,fill=afMute!10,draw=afMute!85,densely dashed},
+  hero/.style={block,hue=afH,fill=afH!11,draw=afH,line width=1.15pt},
+  enc/.style={block,trapezium,trapezium angle=78,rounded corners=1.5pt,shape border rotate=270,trapezium stretches=true},
+  dec/.style={block,trapezium,trapezium angle=78,rounded corners=1.5pt,shape border rotate=90,trapezium stretches=true},
+  store/.style={block,cylinder,shape border rotate=90,aspect=.22,rounded corners=0pt},
+  op/.style={circle,draw=afh!80!black,fill=white,line width=.7pt,minimum size=.40cm,inner sep=0pt,font=\fontsize{8}{8}\selectfont},
+  pill/.style={rounded rectangle,fill=afh!18,text=afh!62!black,font=\afsub\bfseries,inner xsep=4pt,inner ysep=1.8pt},
+  badge/.style={circle,fill=afh,text=white,font=\fontsize{7}{7}\selectfont\bfseries,minimum size=.36cm,inner sep=0pt},
+  bubble/.style={draw=afh!75!black,fill=afh!10,line width=.6pt,rounded corners=4pt,align=left,inner xsep=5pt,inner ysep=4pt,font=\afsub},
+  loss/.style={block,hue=afH,rounded corners=5pt,fill=white,draw=afH,densely dashed,line width=.8pt,text=afH!85!black},
+  lab/.style={inner sep=1.2pt,align=center},
+  sub/.style={lab,font=\afsub,text=afMute!90!black},
+  tit/.style={lab,font=\afhead,text=afh!62!black},
+  panel/.style={lab,font=\fontsize{9.3}{10.8}\selectfont\bfseries},
+  zone/.style={fill=afh!6,draw=afh!38,line width=.55pt,rounded corners=5pt,inner sep=6pt},
+  zone dashed/.style={zone,fill=none,draw=afh!70,densely dashed},
+  halo/.style={fill=white,inner sep=1.1pt},
+}
+% ----------------------------------------------------------------- arrows ---
+\tikzset{
+  aftip/.tip={Stealth[length=4.6pt,width=4pt,inset=1.1pt]},
+  flow/.style={draw=afLine,line width=.85pt,-aftip,shorten >=1.2pt,shorten <=.6pt,rounded corners=3pt},
+  main flow/.style={flow,line width=1.5pt,-{Stealth[length=6.2pt,width=5.8pt,inset=1.5pt]}},
+  aux/.style={flow,densely dashed,line width=.7pt,draw=afMute},
+  grad/.style={flow,densely dashed,line width=.75pt,draw=afH},
+  tie/.style={draw=afMute,line width=.7pt,dotted,{Stealth[length=3.6pt]}-{Stealth[length=3.6pt]},shorten >=1pt,shorten <=1pt},
+  zoom/.style={draw=afMute!75,line width=.5pt,densely dotted},
+  wire/.style={draw=afLine,line width=.85pt,rounded corners=3pt},
+  brace/.style={decorate,decoration={brace,amplitude=3pt},draw=afMute,line width=.6pt},
+}
+
+% ---------------------------------------------------------------- pic core ---
+\newcommand{\af@c}{afA}\newcommand{\af@cc}{afC}
+\pgfkeys{/acadfig/.is family,/acadfig/.cd,
+  w/.store in=\af@w,h/.store in=\af@h,d/.store in=\af@d,s/.store in=\af@s,n/.store in=\af@n,
+  rows/.store in=\af@rows,cols/.store in=\af@cols,c/.store in=\af@c,cc/.store in=\af@cc,
+  kind/.store in=\af@kind,seed/.store in=\af@seed,hl/.store in=\af@hl,mask/.store in=\af@mask,
+  level/.store in=\af@level,dir/.store in=\af@dir,colors/.store in=\af@colors,
+  layers/.store in=\af@layers,
+  hl=,mask=,colors=,kind=default,seed=7,level=0,dir=h,n=4,rows=4,cols=4,s=.2,w=1,h=1,d=.3}
+\newcommand{\af@set}[1]{\pgfkeys{/acadfig/.cd,#1}}
+\newif\ifaf@in
+% \af@member{index}{list}
+\newcommand{\af@member}[2]{\global\af@infalse
+  \edef\af@tmpl{#2}\ifx\af@tmpl\@empty\else
+  \foreach \af@x in \af@tmpl {\ifnum\af@x=#1\relax\global\af@intrue\fi}\fi}
+\newcommand{\af@box}[2]{\node[inner sep=0pt,outer sep=0pt,minimum width=#1 cm,minimum height=#2 cm] (-box) at (0,0) {};}
+% \af@kindcase{name}{code}: run code when kind matches
+\newcommand{\af@kindcase}[2]{\def\af@t{#1}\ifx\af@kind\af@t#2\fi}
+\tikzset{afstroke/.style={draw=#1!78!black,line width=.5pt}}
+
+\tikzset{
+% ---- tensors & tokens ------------------------------------------------------
+% row/column of tokens. n, s (cell), dir=h|v, c, colors={afA,afB,..}, hl={i,..}, mask={i,..}
+  tokens/.pic={\af@set{s=.22,n=6,#1}%
+    \pgfmathsetmacro\af@L{\af@n*\af@s*1.22-\af@s*.22}%
+    \def\af@t{v}\ifx\af@dir\af@t\def\af@v{1}\af@box{\af@s}{\af@L}\else\def\af@v{0}\af@box{\af@L}{\af@s}\fi
+    \foreach \i in {1,...,\af@n}{%
+      \pgfmathsetmacro\af@p{-\af@L/2+(\i-.5)*\af@s+(\i-1)*\af@s*.22}%
+      \pgfmathsetmacro\af@X{\af@v==1?0:\af@p}\pgfmathsetmacro\af@Y{\af@v==1?-\af@p:0}%
+      \colorlet{aft}{\af@c}%
+      \ifx\af@colors\@empty\else\xdef\af@gc{\af@c}\foreach \k [count=\q] in \af@colors {\ifnum\q=\i\relax\xdef\af@gc{\k}\fi}\colorlet{aft}{\af@gc}\fi
+      \af@member{\i}{\af@mask}%
+      \ifaf@in
+        \draw[draw=afMute!60,fill=white,densely dotted,line width=.5pt,rounded corners=.6pt] (\af@X-\af@s/2,\af@Y-\af@s/2) rectangle ++(\af@s,\af@s);
+      \else\af@member{\i}{\af@hl}\ifaf@in\colorlet{aft}{afH}\fi
+        \draw[afstroke=aft,fill=aft!52,rounded corners=.6pt] (\af@X-\af@s/2,\af@Y-\af@s/2) rectangle ++(\af@s,\af@s);
+      \fi
+      \coordinate (-\i) at (\af@X,\af@Y);}},
+% 3D tensor cuboid: w h d c
+  tensor/.pic={\af@set{w=.4,h=1,d=.3,#1}%
+    \pgfmathsetmacro\af@dx{\af@d*.7}\pgfmathsetmacro\af@dy{\af@d*.55}%
+    \pgfmathsetmacro\af@W{\af@w+\af@dx}\pgfmathsetmacro\af@Hh{\af@h+\af@dy}\af@box{\af@W}{\af@Hh}
+    \begin{scope}[shift={(-\af@W/2,-\af@Hh/2)}]
+    \draw[afstroke=\af@c,fill=\af@c!38] (0,0) rectangle (\af@w,\af@h);
+    \draw[afstroke=\af@c,fill=\af@c!20] (0,\af@h)--++(\af@dx,\af@dy)--++(\af@w,0)--++(-\af@dx,-\af@dy)--cycle;
+    \draw[afstroke=\af@c,fill=\af@c!66] (\af@w,0)--++(\af@dx,\af@dy)--++(0,\af@h)--++(-\af@dx,-\af@dy)--cycle;
+    \end{scope}},
+% sheared feature planes, n planes: w h n c
+  planes/.pic={\af@set{w=.42,h=.9,n=4,d=.16,#1}%
+    \pgfmathsetmacro\af@W{\af@w+(\af@n-1)*\af@d}\af@box{\af@W}{\af@h}
+    \foreach \i in {1,...,\af@n}{\pgfmathsetmacro\af@t{int(20+45*\i/\af@n)}%
+      \draw[afstroke=\af@c,fill=\af@c!\af@t,line width=.45pt]
+      ({-\af@W/2+(\i-1)*\af@d},{-\af@h/2})--++(0,{\af@h*.74})--++(\af@w,{\af@h*.26})--++(0,{-\af@h*.74})--cycle;}},
+% flat offset stack of cards (batch / repeated module): w h n c
+  stack/.pic={\af@set{w=1,h=.7,n=3,d=.08,#1}%
+    \pgfmathsetmacro\af@W{\af@w+(\af@n-1)*\af@d}\pgfmathsetmacro\af@Hh{\af@h+(\af@n-1)*\af@d}\af@box{\af@W}{\af@Hh}
+    \foreach \i in {\af@n,...,1}{\draw[afstroke=\af@c,fill=\af@c!14!white,rounded corners=1.8pt]
+      ({-\af@W/2+(\i-1)*\af@d},{-\af@Hh/2+(\i-1)*\af@d}) rectangle ++(\af@w,\af@h);}
+    \coordinate (-front) at ({-\af@W/2+\af@w/2},{-\af@Hh/2+\af@h/2});},
+% matrix. kind=random|diag|causal|lowrank|block|sparse|faint; rows cols s c hl={flat index,..}
+  matrix/.pic={\af@set{rows=5,cols=5,s=.17,kind=random,#1}%
+    \pgfmathsetmacro\af@W{\af@cols*\af@s}\pgfmathsetmacro\af@Hh{\af@rows*\af@s}\af@box{\af@W}{\af@Hh}\pgfmathsetseed{\af@seed}
+    \foreach \i in {1,...,\af@rows}{\foreach \j in {1,...,\af@cols}{%
+      \pgfmathsetmacro\af@r{rnd}\def\af@val{8+72*\af@r}%
+      \af@kindcase{diag}{\def\af@val{10+75*exp(-(\i-\j)^2/1.1)}}%
+      \af@kindcase{causal}{\def\af@val{\j>\i?0:(22+58*\af@r)}}%
+      \af@kindcase{lowrank}{\def\af@val{12+70*abs(sin(57*\i+20)*cos(41*\j))}}%
+      \af@kindcase{block}{\def\af@val{(floor((\i-1)*2/\af@rows)==floor((\j-1)*2/\af@cols))?(52+28*\af@r):(5+9*\af@r)}}%
+      \af@kindcase{faint}{\def\af@val{4+13*\af@r}}%
+    \af@kindcase{sparse}{\def\af@val{\af@r>.72?78:5}}%
+      \pgfmathsetmacro\af@t{int(\af@val)}%
+      \fill[\af@c!\af@t!white] ({-\af@W/2+(\j-1)*\af@s},{\af@Hh/2-\i*\af@s}) rectangle ++(\af@s,\af@s);
+      \pgfmathtruncatemacro\af@q{(\i-1)*\af@cols+\j}\af@member{\af@q}{\af@hl}%
+      \ifaf@in\fill[afH!85] ({-\af@W/2+(\j-1)*\af@s},{\af@Hh/2-\i*\af@s}) rectangle ++(\af@s,\af@s);\fi}}
+    \draw[white,line width=.35pt,step=\af@s,shift={(-\af@W/2,-\af@Hh/2)}] (0,0) grid (\af@W,\af@Hh);
+    \draw[afstroke=\af@c] (-\af@W/2,-\af@Hh/2) rectangle (\af@W/2,\af@Hh/2);},
+% vector with graded cells (embedding): n s c dir
+  vector/.pic={\af@set{n=6,s=.16,dir=v,#1}\pgfmathsetseed{\af@seed}%
+    \pgfmathsetmacro\af@L{\af@n*\af@s}\def\af@t{v}\ifx\af@dir\af@t\def\af@v{1}\af@box{\af@s}{\af@L}\else\def\af@v{0}\af@box{\af@L}{\af@s}\fi
+    \foreach \i in {1,...,\af@n}{\pgfmathsetmacro\af@t{int(14+68*rnd)}\pgfmathsetmacro\af@p{-\af@L/2+(\i-1)*\af@s}%
+      \ifnum\af@v=1 \fill[\af@c!\af@t!white] (-\af@s/2,\af@p) rectangle ++(\af@s,\af@s);
+      \else\fill[\af@c!\af@t!white] (\af@p,-\af@s/2) rectangle ++(\af@s,\af@s);\fi}
+    \ifnum\af@v=1 \draw[afstroke=\af@c,rounded corners=.8pt](-\af@s/2,-\af@L/2) rectangle (\af@s/2,\af@L/2);
+    \else\draw[afstroke=\af@c,rounded corners=.8pt](-\af@L/2,-\af@s/2) rectangle (\af@L/2,\af@s/2);\fi},
+% ---- networks ---------------------------------------------------------------
+% MLP glyph: layers={3,4,2} w h c
+  mlp/.pic={\af@set{layers={3,4,4,2},w=1.3,h=.9,s=.06,#1}\af@box{\af@w}{\af@h}%
+    \foreach \m [count=\l] in \af@layers {\xdef\af@nl{\l}\expandafter\xdef\csname af@m\l\endcsname{\m}}%
+    \foreach \l in {1,...,\af@nl}{\edef\af@m{\csname af@m\l\endcsname}%
+      \foreach \k in {1,...,\af@m}{\pgfmathsetmacro\af@X{-\af@w/2+\af@s+(\l-1)*(\af@w-2*\af@s)/(\af@nl-1)}%
+        \pgfmathsetmacro\af@Y{(\k-(\af@m+1)/2)*(\af@h-2*\af@s)/4}\coordinate (-\l-\k) at (\af@X,\af@Y);
+        \ifnum\l>1\pgfmathtruncatemacro\af@pl{\l-1}\edef\af@pm{\csname af@m\af@pl\endcsname}%
+          \foreach \q in {1,...,\af@pm}{\draw[\af@c!50!white,line width=.28pt] (-\af@pl-\q)--(-\l-\k);}\fi}}%
+    \foreach \l in {1,...,\af@nl}{\edef\af@m{\csname af@m\l\endcsname}\foreach \k in {1,...,\af@m}{\draw[afstroke=\af@c,fill=\af@c!35] (-\l-\k) circle (\af@s);}}},
+% graph. kind=default(6 nodes)|star ; hl={node,..} recolours nodes; mask fades nodes
+  graph/.pic={\af@set{w=1.5,h=1.1,s=.085,#1}\af@box{\af@w}{\af@h}%
+    \foreach \x/\y [count=\i] in {-.38/.30,.02/.42,.40/.22,-.44/-.18,-.04/-.02,.18/-.40,.44/-.22,-.20/-.44}
+      {\coordinate (-\i) at (\x*\af@w,\y*\af@h);}
+    \foreach \a/\b in {1/2,2/3,1/4,1/5,2/5,3/5,3/7,4/8,5/8,5/6,6/7,5/7,6/8}{\draw[afLine!55,line width=.5pt] (-\a)--(-\b);}
+    \foreach \i in {1,...,8}{\colorlet{aft}{\af@c}\af@member{\i}{\af@hl}\ifaf@in\colorlet{aft}{\af@cc}\fi
+      \af@member{\i}{\af@mask}\ifaf@in\draw[draw=afMute!50,fill=white,densely dotted] (-\i) circle (\af@s);\else
+      \draw[afstroke=aft,fill=aft!55] (-\i) circle (\af@s);\fi}},
+% tree: w h c  (root highlighted path via hl={1..7})
+  tree/.pic={\af@set{w=1.6,h=1.1,s=.085,#1}\af@box{\af@w}{\af@h}%
+    \foreach \x/\y [count=\i] in {0/.42,-.25/.02,.25/.02,-.40/-.40,-.12/-.40,.12/-.40,.40/-.40}{\coordinate (-\i) at (\x*\af@w,\y*\af@h);}
+    \foreach \a/\b in {1/2,1/3,2/4,2/5,3/6,3/7}{\af@member{\b}{\af@hl}\ifaf@in\draw[\af@cc,line width=1.1pt](-\a)--(-\b);\else\draw[afLine!50,line width=.5pt](-\a)--(-\b);\fi}
+    \foreach \i in {1,...,7}{\colorlet{aft}{\af@c}\af@member{\i}{\af@hl}\ifaf@in\colorlet{aft}{\af@cc}\fi\draw[afstroke=aft,fill=aft!50] (-\i) circle (\af@s);}},
+% ---- images & signals --------------------------------------------------------
+% vector thumbnail. kind=landscape|city|object|scan|face|depth|seg ; level=0..1 noise
+  photo/.pic={\af@set{w=1.1,h=.82,kind=landscape,level=0,#1}\af@box{\af@w}{\af@h}%
+    \begin{scope}\clip[rounded corners=1pt] (-\af@w/2,-\af@h/2) rectangle (\af@w/2,\af@h/2);
+    \begin{scope}[x=\af@w cm,y=\af@h cm]
+    \af@kindcase{landscape}{\fill[top color=afB!42,bottom color=afC!22] (-.5,-.5) rectangle (.5,.5);
+      \fill[afC!85] (.24,.22) circle[x radius=.085,y radius=.085*\af@w/\af@h];
+      \fill[afB!55!afD!70] (-.5,-.12)--(-.22,.24)--(-.02,-.02)--(.14,.14)--(.5,-.16)--(.5,-.5)--(-.5,-.5)--cycle;
+      \fill[white] (-.22,.24)--(-.285,.155)--(-.235,.17)--(-.2,.14)--(-.158,.165)--cycle;
+      \fill[afD!80!black] (-.5,-.2) .. controls (-.2,-.06) and (.1,-.36) .. (.5,-.2)--(.5,-.5)--(-.5,-.5)--cycle;
+      \fill[afD!55] (-.5,-.36) .. controls (-.1,-.2) and (.2,-.42) .. (.5,-.34)--(.5,-.5)--(-.5,-.5)--cycle;}%
+    \af@kindcase{city}{\fill[top color=afB!30,bottom color=afB!8] (-.5,-.5) rectangle (.5,.5);
+      \foreach \x/\y/\q in {-.5/.10/40,-.32/.30/60,-.16/.02/35,.0/.22/55,.17/-.02/42,.32/.16/62}{\fill[afLine!\q] (\x,-.3) rectangle ++(.15,{\y+.3});
+        \foreach \a in {.03,.09}{\foreach \b in {-.2,-.1,0}{\fill[afC!60] (\x+\a,\b) rectangle ++(.03,.04);}}}
+      \fill[afMute!60] (-.5,-.5) rectangle (.5,-.28);\draw[white,line width=.6pt,dash pattern=on 2.5pt off 2pt] (-.5,-.4)--(.5,-.4);
+      \fill[afH!90,rounded corners=.6pt] (-.22,-.42) rectangle (.02,-.31);\fill[afH!75] (-.17,-.31)--(-.12,-.23)--(-.04,-.23)--(.0,-.31)--cycle;
+      \fill[afInk] (-.16,-.42) circle[x radius=.028,y radius=.028*\af@w/\af@h] (-.04,-.42) circle[x radius=.028,y radius=.028*\af@w/\af@h];}%
+    \af@kindcase{object}{\fill[top color=afMute!14,bottom color=afMute!30] (-.5,-.5) rectangle (.5,.5);
+      \fill[afMute!45] (0,-.32) ellipse (.3 and .06);\fill[afC!70] (-.2,-.3) -- (-.24,.14) -- (.2,.14) -- (.16,-.3) -- cycle;
+      \fill[afC!45] (-.02,.14) ellipse (.22 and .06);\fill[afInk!60] (-.02,.14) ellipse (.185 and .042);
+      \draw[afC!70,line width=2pt] (.19,.06) .. controls (.4,.06) and (.4,-.2) .. (.17,-.18);}%
+    \af@kindcase{face}{\fill[afB!16] (-.5,-.5) rectangle (.5,.5);\fill[afB!65] (0,-.62) ellipse (.36 and .36);
+      \fill[afC!48] (0,.06) ellipse (.17 and .27);\fill[afInk!75] (-.18,.12) .. controls (-.18,.46) and (.18,.46) .. (.18,.12) .. controls (.1,.26) and (-.08,.26) .. (-.18,.12);}%
+    \af@kindcase{scan}{\fill[black!88] (-.5,-.5) rectangle (.5,.5);\fill[black!30] (0,0) ellipse (.42 and .43);\fill[black!62] (0,0) ellipse (.385 and .39);
+      \fill[black!82] (-.17,.03) ellipse (.13 and .24);\fill[black!82] (.17,.03) ellipse (.13 and .24);
+      \fill[black!25] (0,-.25) ellipse (.065 and .07);\fill[black!38] (.02,.07) ellipse (.075 and .12);\fill[black!8] (.2,.1) ellipse (.045 and .055);}%
+    \af@kindcase{scanseg}{\fill[black!88] (-.5,-.5) rectangle (.5,.5);\fill[black!30] (0,0) ellipse (.42 and .43);\fill[black!62] (0,0) ellipse (.385 and .39);
+      \fill[afB!80] (-.17,.03) ellipse (.13 and .24);\fill[afB!80] (.17,.03) ellipse (.13 and .24);\fill[afH] (.2,.1) ellipse (.055 and .065);
+      \fill[black!25] (0,-.25) ellipse (.065 and .07);\fill[afD!80] (.02,.07) ellipse (.075 and .12);}%
+    \af@kindcase{depth}{\fill[top color=afA!85!black,bottom color=afC!70] (-.5,-.5) rectangle (.5,.5);
+      \fill[afA!65] (-.5,-.12)--(-.22,.24)--(-.02,-.02)--(.14,.14)--(.5,-.16)--(.5,-.5)--(-.5,-.5)--cycle;
+      \fill[afC!60] (-.5,-.2) .. controls (-.2,-.06) and (.1,-.36) .. (.5,-.2)--(.5,-.5)--(-.5,-.5)--cycle;
+      \fill[afC!25] (-.5,-.36) .. controls (-.1,-.2) and (.2,-.42) .. (.5,-.34)--(.5,-.5)--(-.5,-.5)--cycle;}%
+    \af@kindcase{seg}{\fill[afB!45] (-.5,-.5) rectangle (.5,.5);\fill[afC!80] (-.5,-.12)--(-.22,.24)--(-.02,-.02)--(.14,.14)--(.5,-.16)--(.5,-.5)--(-.5,-.5)--cycle;
+      \fill[afD!75] (-.5,-.2) .. controls (-.2,-.06) and (.1,-.36) .. (.5,-.2)--(.5,-.5)--(-.5,-.5)--cycle;}%
+    \af@kindcase{blank}{\fill[\af@c!10] (-.5,-.5) rectangle (.5,.5);}%
+    \pgfmathsetmacro\af@lv{\af@level}\ifdim\af@lv pt>0.01pt \pgfmathsetseed{\af@seed}%
+      \pgfmathtruncatemacro\af@op{100*min(1,\af@lv*.95)}\fill[white,opacity=\af@lv*.92] (-.5,-.5) rectangle (.5,.5);
+      \pgfmathtruncatemacro\af@nd{60+420*\af@lv}%
+      \foreach \i in {1,...,\af@nd}{\pgfmathsetmacro\af@X{rnd-.5}\pgfmathsetmacro\af@Y{rnd-.5}\pgfmathsetmacro\af@t{int(25+65*rnd)}%
+        \fill[black!\af@t!white] (\af@X,\af@Y) rectangle ++(.022,{.022*\af@w/\af@h});}\fi
+    \end{scope}\end{scope}
+    \draw[draw=afLine!80,line width=.5pt,rounded corners=1pt] (-\af@w/2,-\af@h/2) rectangle (\af@w/2,\af@h/2);},
+% patch grid overlay on the same footprint as a photo: rows cols w h mask hl
+  patches/.pic={\af@set{w=1.1,h=.82,rows=3,cols=4,#1}\af@box{\af@w}{\af@h}%
+    \pgfmathsetmacro\af@pw{\af@w/\af@cols}\pgfmathsetmacro\af@ph{\af@h/\af@rows}%
+    \foreach \i in {1,...,\af@rows}{\foreach \j in {1,...,\af@cols}{\pgfmathtruncatemacro\af@q{(\i-1)*\af@cols+\j}%
+      \af@member{\af@q}{\af@mask}\ifaf@in\fill[afMute!38] ({-\af@w/2+(\j-1)*\af@pw},{\af@h/2-\i*\af@ph}) rectangle ++(\af@pw,\af@ph);\fi
+      \draw[white,line width=.6pt] ({-\af@w/2+(\j-1)*\af@pw},{\af@h/2-\i*\af@ph}) rectangle ++(\af@pw,\af@ph);}}
+    \foreach \i in {1,...,\af@rows}{\foreach \j in {1,...,\af@cols}{\pgfmathtruncatemacro\af@q{(\i-1)*\af@cols+\j}%
+      \af@member{\af@q}{\af@hl}\ifaf@in\draw[afH,line width=1pt] ({-\af@w/2+(\j-1)*\af@pw},{\af@h/2-\i*\af@ph}) rectangle ++(\af@pw,\af@ph);\fi}}},
+% video frames receding: n kind w h
+  frames/.pic={\af@set{w=1,h=.72,n=3,d=.13,kind=landscape,#1}%
+    \pgfmathsetmacro\af@W{\af@w+(\af@n-1)*\af@d}\pgfmathsetmacro\af@Hh{\af@h+(\af@n-1)*\af@d}\af@box{\af@W}{\af@Hh}
+    \edef\af@inner{kind=\af@kind,w=\af@w,h=\af@h}
+    \foreach \i in {\af@n,...,1}{\pgfmathsetmacro\af@X{-\af@W/2+\af@w/2+(\i-1)*\af@d}\pgfmathsetmacro\af@Y{-\af@Hh/2+\af@h/2+(\i-1)*\af@d}%
+      \expandafter\af@placephoto\expandafter{\af@inner}{\af@X}{\af@Y}}},
+% film strip: n frames side by side w h kind
+  film/.pic={\af@set{w=.7,h=.5,n=4,kind=city,#1}%
+    \pgfmathsetmacro\af@W{\af@n*(\af@w+.06)+.06}\pgfmathsetmacro\af@Hh{\af@h+.28}\af@box{\af@W}{\af@Hh}
+    \fill[afInk,rounded corners=1pt] (-\af@W/2,-\af@Hh/2) rectangle (\af@W/2,\af@Hh/2);
+    \pgfmathtruncatemacro\af@nh{\af@W/.16}\foreach \i in {1,...,\af@nh}{\foreach \sg in {-1,1}{\fill[white] ({-\af@W/2+\i*\af@W/(\af@nh+1)-.035},{\sg*(\af@Hh/2-.07)-.025}) rectangle ++(.07,.05);}}
+    \edef\af@inner{kind=\af@kind,w=\af@w,h=\af@h}
+    \foreach \i in {1,...,\af@n}{\pgfmathsetmacro\af@X{-\af@W/2+.06+\af@w/2+(\i-1)*(\af@w+.06)}\coordinate (-\i) at (\af@X,0);
+      \expandafter\af@placephoto\expandafter{\af@inner}{\af@X}{0}}},
+% 1-D signal. kind=wave|ecg|sine|steps
+  signal/.pic={\af@set{w=1.5,h=.5,kind=wave,#1}\af@box{\af@w}{\af@h}\pgfmathsetseed{\af@seed}%
+    \af@kindcase{wave}{\pgfmathtruncatemacro\af@nb{\af@w/.055}\foreach \i in {1,...,\af@nb}{\pgfmathsetmacro\af@t{(\af@h/2)*(.12+.88*abs(sin(\i*23))*(.35+.65*rnd))}%
+      \draw[\af@c!85!black,line width=.75pt] ({-\af@w/2+(\i-.5)*.055},-\af@t)--++(0,2*\af@t);}}%
+    \af@kindcase{sine}{\draw[\af@c!85!black,line width=.9pt,domain=-.5:.5,samples=60,smooth] plot ({\x*\af@w},{\af@h/2*sin(\x*1080)});}%
+    \af@kindcase{noisy}{\draw[\af@c!85!black,line width=.6pt,domain=-.5:.5,samples=70] plot ({\x*\af@w},{\af@h/2*(.6*sin(\x*720)+.4*rand)});}%
+    \af@kindcase{ecg}{\draw[\af@c!85!black,line width=.8pt] (-\af@w/2,0) \foreach \q in {0,1,2}{ -- ({-\af@w/2+(\q+.25)*\af@w/3},0) -- ({-\af@w/2+(\q+.35)*\af@w/3},-.12*\af@h) -- ({-\af@w/2+(\q+.45)*\af@w/3},.5*\af@h) -- ({-\af@w/2+(\q+.55)*\af@w/3},-.3*\af@h) -- ({-\af@w/2+(\q+.65)*\af@w/3},0)} -- (\af@w/2,0);}},
+% ---- distributions, spaces, plots (all schematic) ------------------------------
+% density. kind=gauss|bimodal|skew|flat
+  density/.pic={\af@set{w=1.3,h=.7,kind=gauss,#1}\af@box{\af@w}{\af@h}%
+    \def\af@f{exp(-\x*\x/.035)}%
+    \af@kindcase{bimodal}{\def\af@f{.75*exp(-(\x+.2)^2/.011)+exp(-(\x-.18)^2/.013)}}%
+    \af@kindcase{skew}{\def\af@f{exp(-(\x+.18)^2/(\x<-.18?.008:.07))}}%
+    \af@kindcase{flat}{\def\af@f{.55*exp(-(\x/.4)^6)}}%
+    \af@kindcase{narrow}{\def\af@f{exp(-\x*\x/.008)}}%
+    \fill[\af@c!24,domain=-.5:.5,samples=60] (-\af@w/2,-\af@h/2) -- plot ({\x*\af@w},{-\af@h/2+\af@h*.94*(\af@f)}) -- (\af@w/2,-\af@h/2) -- cycle;
+    \draw[\af@c!85!black,line width=.9pt,domain=-.5:.5,samples=60] plot ({\x*\af@w},{-\af@h/2+\af@h*.94*(\af@f)});
+    \draw[afLine,line width=.6pt] (-\af@w/2,-\af@h/2)--(\af@w/2,-\af@h/2);},
+% embedding clusters. kind=mixed|separated
+  clusters/.pic={\af@set{w=1.4,h=1.1,s=.05,kind=separated,#1}\af@box{\af@w}{\af@h}\pgfmathsetseed{\af@seed}%
+    \draw[draw=afMute!35,fill=white,line width=.5pt,rounded corners=2pt] (-\af@w/2,-\af@h/2) rectangle (\af@w/2,\af@h/2);
+    \def\af@m{1}\af@kindcase{mixed}{\def\af@m{0}}%
+    \foreach \cx/\cy/\k in {-.26/.2/afA,.24/.22/afB,.0/-.26/afC}{\foreach \i in {1,...,9}{%
+      \pgfmathsetmacro\af@X{\af@m*\cx+rand*(\af@m==1?.13:.38)}\pgfmathsetmacro\af@Y{\af@m*\cy+rand*(\af@m==1?.13:.36)}%
+      \fill[\k!85] (\af@X*\af@w,\af@Y*\af@h) circle (\af@s);}}},
+% loss landscape contours with optimisation path
+  contours/.pic={\af@set{w=1.5,h=1.1,#1}\af@box{\af@w}{\af@h}%
+    \foreach \r/\t in {1/10,.78/22,.56/38,.35/58,.16/85}{\fill[\af@c!\t!white,rotate=18] (0,0) ellipse (\r*\af@w*.47 and \r*\af@h*.4);}
+    \draw[afH,line width=1pt,-{Stealth[length=3.6pt]}] (-.40*\af@w,.22*\af@h) .. controls (-.25*\af@w,.0) .. (-.15*\af@w,.1*\af@h) .. controls (-.1*\af@w,-.06*\af@h) .. (.0,.0);},
+% line plot (schematic, no ticks). kind=up|down|cross
+  curve/.pic={\af@set{w=1.4,h=.9,kind=down,#1}\af@box{\af@w}{\af@h}%
+    \draw[afLine,line width=.6pt,-{Stealth[length=3pt]}] (-\af@w/2,-\af@h/2)--(\af@w/2,-\af@h/2);\draw[afLine,line width=.6pt,-{Stealth[length=3pt]}] (-\af@w/2,-\af@h/2)--(-\af@w/2,\af@h/2);
+    \af@kindcase{down}{\draw[\af@c,line width=1.1pt,domain=0:1,samples=40] plot ({(-.46+.88*\x)*\af@w},{(-.4+.78*exp(-4*\x))*\af@h});}%
+    \af@kindcase{up}{\draw[\af@c,line width=1.1pt,domain=0:1,samples=40] plot ({(-.46+.88*\x)*\af@w},{(.36-.78*exp(-4*\x))*\af@h});}%
+    \af@kindcase{cross}{\draw[afMute,line width=1pt,domain=0:1,samples=40] plot ({(-.46+.88*\x)*\af@w},{(.05-.4*exp(-4*\x))*\af@h});\draw[\af@c,line width=1.2pt,domain=0:1,samples=40] plot ({(-.46+.88*\x)*\af@w},{(.38-.84*exp(-4*\x))*\af@h});}},
+% bars: colors list used per bar; heights list via layers={.4,.7,..}; hl index
+  bars/.pic={\af@set{w=1.2,h=.8,layers={.45,.75,.3,.55},#1}\af@box{\af@w}{\af@h}%
+    \foreach \v [count=\l] in \af@layers {\xdef\af@nl{\l}}%
+    \foreach \v [count=\l] in \af@layers {\pgfmathsetmacro\af@bw{\af@w/\af@nl}\colorlet{aft}{\af@c}\af@member{\l}{\af@hl}\ifaf@in\colorlet{aft}{afH}\fi
+      \fill[aft!70] ({-\af@w/2+(\l-1+.16)*\af@bw},-\af@h/2) rectangle ++(.68*\af@bw,\v*\af@h);}
+    \draw[afLine,line width=.6pt] (-\af@w/2,-\af@h/2)--(\af@w/2,-\af@h/2);},
+% point cloud blob (3D) / camera frustum / mesh cube
+  points/.pic={\af@set{w=1.1,h=1.1,n=110,s=.018,#1}\af@box{\af@w}{\af@h}\pgfmathsetseed{\af@seed}%
+    \foreach \i in {1,...,\af@n}{\pgfmathsetmacro\af@r{sqrt(rnd)*.48}\pgfmathsetmacro\af@t{360*rnd}\pgfmathtruncatemacro\af@q{35+60*(.5+sin(\af@t)*\af@r)}%
+      \fill[\af@c!\af@q!\af@cc] ({\af@w*\af@r*cos(\af@t)},{\af@h*\af@r*sin(\af@t)*(.75+.25*cos(2*\af@t))}) circle (\af@s);}},
+  camera/.pic={\af@set{w=.7,h=.6,#1}\af@box{\af@w}{\af@h}%
+    \draw[afstroke=\af@c,fill=\af@c!20,fill opacity=.75] (-.5*\af@w,0)--(.32*\af@w,.36*\af@h)--(.5*\af@w,.16*\af@h)--cycle;
+    \draw[afstroke=\af@c,fill=\af@c!35,fill opacity=.75] (-.5*\af@w,0)--(.32*\af@w,.36*\af@h)--(.32*\af@w,-.46*\af@h)--cycle;
+    \draw[afstroke=\af@c,fill=\af@c!12] (.32*\af@w,.36*\af@h)--(.5*\af@w,.5*\af@h)--(.5*\af@w,-.32*\af@h)--(.32*\af@w,-.46*\af@h)--cycle;},
+  mesh/.pic={\af@set{w=1.1,h=1.1,#1}\af@box{\af@w}{\af@h}%
+    \begin{scope}[x={(.36*\af@w cm,-.15*\af@h cm)},y={(-.36*\af@w cm,-.15*\af@h cm)},z={(0cm,.40*\af@h cm)},shift={(-.5,-.5,-.5)}]
+    \draw[afstroke=\af@c,fill=\af@c!18] (0,0,1)--(1,0,1)--(1,1,1)--(0,1,1)--cycle;\draw[afstroke=\af@c,fill=\af@c!42] (1,0,0)--(1,1,0)--(1,1,1)--(1,0,1)--cycle;\draw[afstroke=\af@c,fill=\af@c!62] (0,1,0)--(1,1,0)--(1,1,1)--(0,1,1)--cycle;
+    \foreach \t in {.33,.67}{\draw[white,line width=.4pt] (\t,0,1)--(\t,1,1)--(\t,1,0) (0,\t,1)--(1,\t,1)--(1,\t,0) (1,0,\t)--(1,1,\t)--(0,1,\t);}
+    \end{scope}},
+% ---- language, agents, systems ---------------------------------------------------
+% page of text. hl={line,..} n lines
+  doc/.pic={\af@set{w=.66,h=.84,n=6,#1}\af@box{\af@w}{\af@h}%
+    \draw[afstroke=\af@c,fill=white] (-\af@w/2,-\af@h/2)--(-\af@w/2,\af@h/2)--(\af@w/2-.17,\af@h/2)--(\af@w/2,\af@h/2-.17)--(\af@w/2,-\af@h/2)--cycle;
+    \draw[afstroke=\af@c,fill=\af@c!30] (\af@w/2-.17,\af@h/2)--++(0,-.17)--++(.17,0)--cycle;
+    \foreach \i in {1,...,\af@n}{\pgfmathsetmacro\af@Y{\af@h/2-.06-\i*(\af@h-.08)/(\af@n+1)}\pgfmathsetmacro\af@t{\af@w-.16-(\i==1?.13:0)-(mod(\i,3)==0?.16:0)}%
+      \colorlet{aft}{afMute!45}\af@member{\i}{\af@hl}\ifaf@in\colorlet{aft}{\af@cc}\fi
+      \draw[aft,line width=1.1pt] (-\af@w/2+.08,\af@Y)--++(\af@t,0);}},
+  codebox/.pic={\af@set{w=1,h=.74,#1}\af@box{\af@w}{\af@h}%
+    \draw[afInk!90,fill=afInk!92,rounded corners=2pt] (-\af@w/2,-\af@h/2) rectangle (\af@w/2,\af@h/2);
+    \foreach \k [count=\i] in {afH,afC,afD}{\fill[\k] (-\af@w/2+\i*.1,\af@h/2-.09) circle (.028);}
+    \foreach \x/\l/\k [count=\i] in {0/.4/afC,.12/.5/afB,.12/.32/afD,.22/.36/afB,0/.28/afC}{\draw[\k!75!white,line width=1.1pt] ({-\af@w/2+.1+\x*\af@w},{\af@h/2-.12-\i*(\af@h-.17)/5.6})--++({\l*\af@w},0);}},
+  robot/.pic={\af@set{w=.7,h=.8,#1}\af@box{\af@w}{\af@h}%
+    \draw[\af@c!80!black,line width=.8pt] (0,.30*\af@h)--(0,.44*\af@h);\fill[\af@cc] (0,.45*\af@h) circle (.05*\af@w);
+    \draw[afstroke=\af@c,fill=\af@c!60,rounded corners=.06*\af@w cm] (-.5*\af@w,-.12*\af@h) rectangle (-.36*\af@w,.14*\af@h) (.36*\af@w,-.12*\af@h) rectangle (.5*\af@w,.14*\af@h);
+    \draw[afstroke=\af@c,fill=\af@c!28,rounded corners=.13*\af@w cm] (-.39*\af@w,-.24*\af@h) rectangle (.39*\af@w,.31*\af@h);
+    \draw[afstroke=\af@c,fill=white,rounded corners=.1*\af@w cm] (-.29*\af@w,-.12*\af@h) rectangle (.29*\af@w,.20*\af@h);
+    \fill[\af@c!80!black] (-.13*\af@w,.06*\af@h) circle (.055*\af@w) (.13*\af@w,.06*\af@h) circle (.055*\af@w);\draw[\af@c!80!black,line width=.7pt] (-.09*\af@w,-.06*\af@h) to[bend right=38] (.09*\af@w,-.06*\af@h);
+    \draw[afstroke=\af@c,fill=\af@c!45,rounded corners=.05*\af@w cm] (-.26*\af@w,-.5*\af@h) -- (-.2*\af@w,-.29*\af@h) -- (.2*\af@w,-.29*\af@h) -- (.26*\af@w,-.5*\af@h) -- cycle;},
+  user/.pic={\af@set{w=.6,h=.7,#1}\af@box{\af@w}{\af@h}%
+    \draw[afstroke=\af@c,fill=\af@c!48] (-.46*\af@w,-.5*\af@h) .. controls (-.46*\af@w,.08*\af@h) and (.46*\af@w,.08*\af@h) .. (.46*\af@w,-.5*\af@h)--cycle;\draw[afstroke=\af@c,fill=\af@c!22] (0,.22*\af@h) circle (.25*\af@w);},
+  database/.pic={\af@set{w=.75,h=.8,#1}\af@box{\af@w}{\af@h}%
+    \foreach \i in {0,1,2}{\pgfmathsetmacro\af@Y{-.5*\af@h+\i*.29*\af@h}\pgfmathtruncatemacro\af@t{48-14*\i}%
+      \draw[afstroke=\af@c,fill=\af@c!\af@t] (-\af@w/2,\af@Y+.1*\af@h) arc[start angle=180,end angle=360,x radius=\af@w/2,y radius=.1*\af@h] --++(0,.29*\af@h) arc[start angle=0,end angle=180,x radius=\af@w/2,y radius=.1*\af@h] --cycle;}
+    \draw[afstroke=\af@c,fill=\af@c!10] (0,.39*\af@h+.0) ellipse (\af@w/2 and .1*\af@h);},
+  gear/.pic={\af@set{w=.5,h=.5,#1}\af@box{\af@w}{\af@w}\fill[\af@c!85] \foreach \a in {0,45,...,315}{[rotate=\a] (.28*\af@w,-.075*\af@w)--(.48*\af@w,-.055*\af@w)--(.48*\af@w,.055*\af@w)--(.28*\af@w,.075*\af@w)--cycle};
+    \fill[\af@c!85] (0,0) circle (.35*\af@w);\fill[white] (0,0) circle (.14*\af@w);},
+  lens/.pic={\af@set{w=.5,#1}\af@box{\af@w}{\af@w}\draw[\af@c!80!black,line width=1.6pt] (.1*\af@w,-.1*\af@w)--(.43*\af@w,-.43*\af@w);\draw[\af@c!80!black,line width=1pt,fill=\af@c!16] (-.1*\af@w,.1*\af@w) circle (.32*\af@w);},
+  lock/.pic={\af@set{w=.26,h=.32,c=afMute,#1}\af@box{\af@w}{\af@h}\draw[\af@c,line width=.9pt] (-.3*\af@w,0) -- (-.3*\af@w,.2*\af@h) arc[start angle=180,end angle=0,radius=.3*\af@w] -- (.3*\af@w,0);\fill[\af@c,rounded corners=.6pt] (-.5*\af@w,-.5*\af@h) rectangle (.5*\af@w,.06*\af@h);},
+  flame/.pic={\af@set{w=.26,h=.34,c=afC,#1}\af@box{\af@w}{\af@h}\fill[\af@c!70!afH] (0,.5*\af@h) .. controls (.1*\af@w,.2*\af@h) and (.5*\af@w,.1*\af@h) .. (.46*\af@w,-.2*\af@h) .. controls (.42*\af@w,-.5*\af@h) and (-.42*\af@w,-.5*\af@h) .. (-.46*\af@w,-.2*\af@h) .. controls (-.48*\af@w,.0) and (-.3*\af@w,.05*\af@h) .. (-.24*\af@w,.2*\af@h) .. controls (-.1*\af@w,.1*\af@h) and (-.05*\af@w,.3*\af@h) .. (0,.5*\af@h);
+    \fill[afC!55!white] (.02*\af@w,.04*\af@h) .. controls (.3*\af@w,-.15*\af@h) and (.28*\af@w,-.42*\af@h) .. (0,-.43*\af@h) .. controls (-.28*\af@w,-.42*\af@h) and (-.22*\af@w,-.15*\af@h) .. (.02*\af@w,.04*\af@h);},
+  snow/.pic={\af@set{w=.3,c=afB,#1}\af@box{\af@w}{\af@w}\foreach \a in {0,60,...,300}{\draw[\af@c,line width=.75pt,rotate=\a] (0,0)--(.5*\af@w,0) (.3*\af@w,0)--++(40:.16*\af@w) (.3*\af@w,0)--++(-40:.16*\af@w);}},
+  tick/.pic={\af@set{w=.3,c=afD,#1}\af@box{\af@w}{\af@w}\fill[\af@c] (0,0) circle (.5*\af@w);\draw[white,line width=1pt] (-.22*\af@w,0)--(-.05*\af@w,-.19*\af@w)--(.25*\af@w,.19*\af@w);},
+  cross/.pic={\af@set{w=.3,c=afH,#1}\af@box{\af@w}{\af@w}\fill[\af@c] (0,0) circle (.5*\af@w);\draw[white,line width=1pt] (-.18*\af@w,-.18*\af@w)--(.18*\af@w,.18*\af@w) (-.18*\af@w,.18*\af@w)--(.18*\af@w,-.18*\af@w);},
+  clock/.pic={\af@set{w=.4,#1}\af@box{\af@w}{\af@w}\draw[\af@c!80!black,fill=\af@c!12,line width=.8pt] (0,0) circle (.46*\af@w);\draw[\af@c!80!black,line width=.8pt] (0,.28*\af@w)--(0,0)--(.2*\af@w,-.08*\af@w);},
+  bulb/.pic={\af@set{w=.42,h=.56,c=afC,#1}\af@box{\af@w}{\af@h}\draw[\af@c!80!black,fill=\af@c!40,line width=.6pt] (-.18*\af@w,-.2*\af@h) .. controls (-.2*\af@w,-.06*\af@h) and (-.5*\af@w,0) .. (-.5*\af@w,.2*\af@h) .. controls (-.48*\af@w,.6*\af@h) and (.48*\af@w,.6*\af@h) .. (.5*\af@w,.2*\af@h) .. controls (.5*\af@w,0) and (.2*\af@w,-.06*\af@h) .. (.18*\af@w,-.2*\af@h)--cycle;
+    \foreach \y in {-.29,-.39}{\draw[afLine,line width=1pt] (-.16*\af@w,\y*\af@h)--(.16*\af@w,\y*\af@h);}\fill[afLine] (0,-.47*\af@h) circle (.09*\af@w);},
+% router to n experts: hl = active experts
+  router/.pic={\af@set{n=4,w=1.5,h=1.2,c=afA,#1}\af@box{\af@w}{\af@h}%
+    \coordinate (-in) at (-.5*\af@w,0);\foreach \i in {1,...,\af@n}{\pgfmathsetmacro\af@Y{(.5-(\i-.5)/\af@n)*\af@h}\pgfmathsetmacro\af@bh{.62*\af@h/\af@n}%
+      \af@member{\i}{\af@hl}\ifaf@in\draw[afH,line width=1.1pt] (-.5*\af@w,0) to[out=0,in=180] (.14*\af@w,\af@Y);\draw[afstroke=\af@c,fill=\af@c!60,rounded corners=1pt] (.14*\af@w,\af@Y-\af@bh/2) rectangle (.5*\af@w,\af@Y+\af@bh/2);
+      \else\draw[afMute!50,line width=.5pt] (-.5*\af@w,0) to[out=0,in=180] (.14*\af@w,\af@Y);\draw[afMute!60,fill=afMute!10,line width=.5pt,rounded corners=1pt] (.14*\af@w,\af@Y-\af@bh/2) rectangle (.5*\af@w,\af@Y+\af@bh/2);\fi
+      \coordinate (-e\i) at (.5*\af@w,\af@Y);}},
+% grid world / spatial map: rows cols s hl=path cells mask=obstacles
+  grid/.pic={\af@set{rows=5,cols=5,s=.2,#1}\pgfmathsetmacro\af@W{\af@cols*\af@s}\pgfmathsetmacro\af@Hh{\af@rows*\af@s}\af@box{\af@W}{\af@Hh}%
+    \foreach \i in {1,...,\af@rows}{\foreach \j in {1,...,\af@cols}{\pgfmathtruncatemacro\af@q{(\i-1)*\af@cols+\j}\colorlet{aft}{white}%
+      \af@member{\af@q}{\af@mask}\ifaf@in\colorlet{aft}{afMute!55}\fi\af@member{\af@q}{\af@hl}\ifaf@in\colorlet{aft}{\af@c!50}\fi
+      \draw[draw=afMute!55,fill=aft,line width=.4pt] ({-\af@W/2+(\j-1)*\af@s},{\af@Hh/2-\i*\af@s}) rectangle ++(\af@s,\af@s);
+      \coordinate (-\i-\j) at ({-\af@W/2+(\j-.5)*\af@s},{\af@Hh/2-(\i-.5)*\af@s});}}},
+}
+\newcommand{\af@placephoto}[3]{\path (#2,#3) pic (-f) {photo={#1}};}
+\endinput

@@ -1,0 +1,29 @@
+% Archetype: single-column mechanism anatomy. Method: LoRA (Hu et al., ICLR 2022). Two-column venue, one column 3.25in.
+% Message : freeze W, learn a low-rank update BA beside it.
+% Hero    : the two thin factors; their drawn shapes (d x r, r x d) carry the idea.
+\documentclass[border=0pt]{standalone}
+\usepackage[times]{acadfig}
+\afpalette{indigo}
+\begin{document}
+\begin{tikzpicture}[acadfig]
+\path[use as bounding box] (0,0) rectangle (8.25,4.35);
+\path (.45,2.2) pic (x) {vector={n=8,s=.17,c=afB}};\node[lab] at (.45,1.28) {$x$};
+\path (3.85,3.10) pic (W) {matrix={rows=8,cols=8,s=.20,c=afMute,kind=random}};
+\path (4.20,4.14) pic {lock={}};\node[lab] at (3.80,4.10) {$W$};
+\path (2.95,.95) pic (A) {matrix={rows=2,cols=8,s=.20,c=afH,kind=random,seed=4}};
+\path (4.95,.95) pic (B) {matrix={rows=8,cols=2,s=.20,c=afH,kind=random,seed=9}};
+\node[lab,text=afH] at (2.95,.45) {$A$};\node[lab,text=afH,anchor=west] at (5.24,.42) {$B$};
+\path (3.75,1.58) pic {flame={}};
+\node[op] (p) at (6.75,2.2) {$+$};
+\path (7.8,2.2) pic (h) {vector={n=8,s=.17,c=afD}};\node[lab] at (7.8,1.28) {$h$};
+\draw[wire] (x-box.east)--(1.35,2.2);
+\draw[flow] (1.35,2.2) |- (W-box.west);
+\draw[flow,draw=afH] (1.35,2.2) |- (A-box.west);
+\draw[flow,draw=afH] (A-box)--(B-box);
+\draw[flow] (W-box.east)-|(p.north);
+\draw[flow,draw=afH] (B-box.east)-|(p.south);
+\draw[flow] (p)--(h-box);
+\draw[brace] (A-box.north west) ++(0,.06) -- node[sub,above=3pt] {$d$} ++(1.6,0);
+\node[sub,anchor=east] at (2.08,.62) {$r$};
+\end{tikzpicture}
+\end{document}

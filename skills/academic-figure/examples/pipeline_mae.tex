@@ -1,0 +1,39 @@
+% Archetype: visible-transformation pipeline. Method: MAE (He et al., CVPR 2022). One-column venue, 5.5in.
+% Message : encode only the few visible patches with a big encoder; a small decoder rebuilds the rest.
+% Hero    : large encoder that sees only visible tokens (size contrast with the decoder IS the argument).
+\documentclass[border=0pt]{standalone}
+\usepackage[times]{acadfig}
+\afpalette{lagoon}
+\begin{document}
+\begin{tikzpicture}[acadfig]
+\path[use as bounding box] (0,.35) rectangle (13.97,4.75);
+\def\y{2.30}                                   % main axis
+% --- input, same footprint three times so masking reads as a state change
+\path (0.98,\y) pic (img) {photo={w=1.72,h=1.72}};
+\path (0.98,\y) pic {patches={w=1.72,h=1.72,rows=4,cols=4}};
+\path (3.46,\y) pic (msk) {photo={w=1.72,h=1.72}};
+\path (3.46,\y) pic {patches={w=1.72,h=1.72,rows=4,cols=4,mask={1,3,4,5,6,8,10,11,12,13,14,15}}};
+\draw[flow] (img-box)--(msk-box);
+% --- visible tokens -> encoder -> latents
+\path (5.10,\y) pic (vis) {tokens={n=4,dir=v,s=.25,c=afA}};
+\node[hero,enc,hue=afH,minimum width=2.5cm,minimum height=1.35cm] (E) at (6.63,\y) {\textbf{Encoder}};
+\path (8.16,\y) pic (lat) {tokens={n=4,dir=v,s=.25,c=afB}};
+\draw[flow] (msk-box)--(vis-box);
+\draw[main flow] (vis-box)--(E);\draw[main flow] (E)--(lat-box);
+% --- full sequence with mask tokens
+\path (9.52,\y) pic (seq) {tokens={n=16,dir=v,s=.15,c=afB,mask={1,3,4,5,6,8,10,11,12,13,14,15}}};
+\foreach \a/\b in {1/2,2/7,3/9,4/16}{\draw[afB!60,line width=.55pt] (8.30,0 |- lat-\a) to[out=0,in=180] (9.43,0 |- seq-\b);}
+% --- small decoder and reconstruction
+\node[dec,minimum width=1.15cm,minimum height=.85cm] (D) at (10.62,\y) {Dec.};
+\path (12.94,\y) pic (rec) {photo={w=1.72,h=1.72}};
+\path (12.94,\y) pic {patches={w=1.72,h=1.72,rows=4,cols=4}};
+\draw[flow] (seq-box)--(D);\draw[flow] (D)--(rec-box);
+% --- loss rail
+\node[loss] (L) at (6.96,4.35) {MSE on masked patches};
+\draw[grad] (img-box.north) |- (L.west);
+\draw[grad] (rec-box.north) |- (L.east);
+% --- labels on one baseline
+\foreach \x/\t in {0.98/Image,3.46/Mask 75\%,12.94/Reconstruction}\node[lab] at (\x,1.08) {\t};
+\node[sub] at (5.10,1.08) {visible};\node[sub] at (8.16,1.08) {latents};\node[sub] at (9.52,.56) {+ mask tokens};
+\end{tikzpicture}
+\end{document}

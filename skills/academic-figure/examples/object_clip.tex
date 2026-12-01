@@ -1,0 +1,45 @@
+% Archetype: central object. Method: CLIP (Radford et al., ICML 2021). Two-column venue, full width 6.75in.
+% Message : training aligns two encoders through one similarity matrix; inference reuses it as a classifier.
+% Hero    : the diagonal of the N x N similarity matrix.
+\documentclass[border=0pt]{standalone}
+\usepackage[times]{acadfig}
+\afpalette{orchid}
+\begin{document}
+\begin{tikzpicture}[acadfig]
+\path[use as bounding box] (0,0) rectangle (17.14,5.35);
+\begin{pgfonlayer}{background}
+  \node[zone,hue=afA,fit={(.15,.15)(10.15,5.2)},inner sep=0pt] {};
+  \node[zone,hue=afB,fit={(10.55,.15)(16.99,5.2)},inner sep=0pt] {};
+\end{pgfonlayer}
+\node[tit,hue=afA,anchor=west] at (.3,4.92) {(a) Contrastive pre-training};
+\node[tit,hue=afB,anchor=west] at (10.7,4.92) {(b) Zero-shot classification};
+% ---- (a) two streams meeting at the matrix
+\path (1.20,3.55) pic (txt) {doc={w=.78,h=.92,c=afA,hl={2,4}}};
+\path (1.30,1.45) pic (ims) {frames={w=1.15,h=.86,n=3}};
+\node[enc,hue=afA,minimum width=1.15cm,minimum height=1.35cm] (TE) at (3.35,3.55) {Text\\encoder};
+\node[enc,hue=afB,minimum width=1.15cm,minimum height=1.35cm] (IE) at (3.35,1.45) {Image\\encoder};
+\draw[flow] (txt-box)--(TE);\draw[flow] (ims-box)--(IE);
+\path (7.95,1.45) pic (M) {matrix={rows=5,cols=5,s=.42,kind=faint,seed=3,c=afA,hl={1,7,13,19,25}}};
+\path (7.95,3.55) pic (T) {tokens={n=5,s=.344,c=afA}};
+\path (5.95,1.45) pic (I) {tokens={n=5,s=.344,c=afB,dir=v}};
+\draw[flow] (TE)--(T-box);\draw[flow] (IE)--(I-box);
+\draw[flow] (T-box)--(M-box);\draw[flow] (I-box)--(M-box);
+\node[sub,anchor=east] at (5.70,.62) {$I_1\ldots I_N$};\node[sub,anchor=south] at (7.95,3.82) {$T_1\ldots T_N$};
+\node[lab,text=afH,font=\aflab\bfseries,anchor=west] at (9.08,.61) {match};
+% ---- (b) inference
+\foreach \t/\yy [count=\i] in {plane/4.12,mug/3.55,dog/2.98}{\node[bubble,hue=afA,minimum width=1.05cm,align=center] (c\i) at (11.55,\yy) {\t};}
+\node[enc,hue=afA,minimum width=1.15cm,minimum height=1.2cm] (TE2) at (13.45,3.55) {Text\\encoder};
+\draw[wire] (c1.east)--(12.35,4.12)--(12.35,2.98)--(c3.east);\draw[flow] (c2.east)--(TE2);
+\path (15.45,3.55) pic (cls) {tokens={n=3,s=.40,c=afA}};
+\draw[flow] (TE2)--(cls-box);
+\path (11.55,1.35) pic (q) {photo={w=1.2,h=.92,kind=object}};
+\node[enc,hue=afB,minimum width=1.15cm,minimum height=1.2cm] (IE2) at (13.45,1.35) {Image\\encoder};
+\draw[flow] (q-box)--(IE2);
+\node[op,hue=afH] (dot) at (15.45,1.35) {$\cdot$};
+\draw[flow] (IE2)--(dot);\draw[flow] (cls-box)--(dot);
+\path (16.45,1.35) pic (b) {bars={w=.72,h=.8,layers={.25,.95,.4},hl={2},c=afMute}};
+\draw[flow] (dot)--(b-box);
+\node[sub] at (16.38,.68) {mug};
+\draw[tie] (TE.north)--(3.35,4.56)--(13.45,4.56)--(TE2.north);\node[sub,halo] at (10.35,4.56) {shared};
+\end{tikzpicture}
+\end{document}

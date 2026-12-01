@@ -1,0 +1,23 @@
+\documentclass[border=4pt]{standalone}
+\usepackage[times]{acadfig}
+\begin{document}
+\begin{tikzpicture}[acadfig]
+\foreach \p/\o [count=\k from 0] in {tokens/{n=6,hl={3},mask={5}},tokens/{n=4,dir=v,colors={afA,afB,afC,afD}},tensor/{},planes/{},stack/{},matrix/{kind=random},matrix/{kind=causal,hl={13}},
+ matrix/{kind=diag,c=afB},matrix/{kind=block},matrix/{kind=lowrank,c=afD},vector/{},mlp/{},graph/{hl={5},mask={7}},tree/{hl={2,5}},
+ photo/{},photo/{kind=city},photo/{kind=object},photo/{kind=face},photo/{kind=scan},photo/{kind=scanseg},photo/{kind=depth},
+ photo/{kind=seg},photo/{level=.5},photo/{level=1},patches/{hl={3},mask={5,6}},frames/{},film/{n=2},signal/{},
+ signal/{kind=ecg},signal/{kind=sine},density/{},density/{kind=bimodal,c=afB},clusters/{},clusters/{kind=mixed},contours/{},
+ curve/{kind=cross},bars/{hl={2}},points/{},camera/{},mesh/{},doc/{hl={2,4}},codebox/{},
+robot/{},user/{},database/{},gear/{},lens/{},lock/{},flame/{},
+ snow/{},tick/{},cross/{},clock/{},bulb/{},router/{hl={2}},grid/{hl={1,2,7,12},mask={8,14}}}
+ {\pgfmathtruncatemacro\cx{mod(\k,7)}\pgfmathtruncatemacro\cy{int(\k/7)}
+  \edef\tmp{\noexpand\path (\cx*2,-\cy*1.75) pic {\p={\o}};}\tmp
+  \node[sub] at (\cx*2,-\cy*1.75-.82) {\p};}
+\begin{scope}[shift={(0,-14.2)}]
+\node[block] at (0,0) {Block};\node[block,hue=afB] at (1.6,0) {Stream B};\node[solid block,hue=afC] at (3.3,0) {Solid};\node[frozen] at (4.9,0) {Frozen};\node[hero] at (6.5,0) {Contribution};
+\node[enc,minimum height=1.1cm,minimum width=1cm] at (8.3,0) {Enc};\node[dec,hue=afD,minimum height=1.1cm,minimum width=1cm] at (9.8,0) {Dec};\node[store] at (11.2,0) {Mem};\node[op] at (12.2,0) {$+$};\node[loss] at (13.3,0) {$\mathcal{L}$};
+\node[pill] at (0,-1) {pill};\node[badge] at (1,-1) {1};\node[bubble] at (2.4,-1) {What is $x$?};\node[tit] at (4.4,-1) {Title};
+\draw[flow] (5.2,-1)--(6.2,-1);\draw[main flow] (6.6,-1)--(7.6,-1);\draw[aux] (8,-1)--(9,-1);\draw[grad] (9.4,-1)--(10.4,-1);\draw[tie] (10.8,-1)--(11.8,-1);
+\end{scope}
+\end{tikzpicture}
+\end{document}
