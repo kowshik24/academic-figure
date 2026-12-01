@@ -8,7 +8,7 @@ Prefer `figtool.py measure main.tex`: it reads the user's actual template. Templ
 | COLM | 5.50in / 13.97cm | same | times (Palatino body) | measured, 2025 |
 | ICML | 6.75in / 17.14cm | 3.25in / 8.25cm | times | measured, 2026 |
 | CVPR, ICCV, WACV | 6.875in / 17.46cm | 3.28in / 8.33cm | times | measured, CVPR author kit; ICCV and WACV follow it |
-| ECCV, MICCAI, LNCS | 4.80in / 12.20cm | same | cm | measured, ECCV 2026 and llncs |
+| ECCV, MICCAI, LNCS | 4.80in / 12.20cm | same | cm (times if the draft loads Times) | measured, ECCV 2026 and llncs |
 | AAAI | 7.00in / 17.78cm | 3.31in / 8.41cm | times | measured, 2026 |
 | ACL, EMNLP, NAACL, EACL | 6.30in / 16.00cm | 3.03in / 7.70cm | times | measured, acl-style-files |
 | IEEE conf. / journal (ICRA, IROS, TPAMI) | 7.14in / 18.14cm | 3.49in / 8.86cm | times | measured, IEEEtran |

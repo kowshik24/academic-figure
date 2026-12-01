@@ -20,7 +20,7 @@ python3 SKILL/scripts/figtool.py env
 python3 SKILL/scripts/figtool.py measure main.tex   # real text width, column width, body font
 ```
 
-With no LaTeX source, take the size from `references/venues.md`. If the venue is unknown, use 5.5in one-column and say so.
+With no LaTeX source, take the size from `references/venues.md` and the maths option from the draft's body font (`pdffonts draft.pdf`): the draft's font wins over the table. If the venue is unknown, use 5.5in one-column and say so.
 
 ## 2. Write the contract
 
@@ -38,7 +38,7 @@ Put this at the top of `figure1.tex` as comments. It is short, and it prevents m
 
 Every object and edge must trace to a passage in the draft. If the draft does not say it, do not draw it. If the drawing needs a detail the draft leaves open (for example which input a frozen branch receives), draw the version that does not commit to it; if that is impossible, mark it `[INFERRED]` in the contract and state it in both the caption and your reply.
 
-Check both ends of every edge against the quoted words. An end more specific than the words is inferred, however obvious it seems: "extracted by the model" does not say the encoder, so attach the arrow to the whole model. Before delivering, count the `[INFERRED]` edges and confirm each one appears in the caption and the reply. Never invent numbers, layer counts, dimensions, modules or results. Schematic data (heatmaps, curves, clusters) carries no ticks or values, and the caption calls it schematic. If the text and an equation disagree, draw what the equation says and tell the user.
+Check both ends of every edge against the quoted words. An end more specific than the words is inferred, however obvious it seems: "extracted by the model" does not say the encoder, so attach the arrow to the whole model. This covers every mark that makes a claim, not only the main arrows: key entries, icons, crosses, locks, highlights. Quote a passage whole; a quote spliced with "..." is not a source. Two passages combined into one arrow are inferred. Draw absence by drawing nothing: a blocked or crossed arrow claims an attempt the text must state. Anything your reply would call your reading or composition carries `[INFERRED]`. Before delivering, count the `[INFERRED]` edges and confirm each one appears in the caption and the reply. Never invent numbers, layer counts, dimensions, modules or results. Schematic data (heatmaps, curves, clusters) carries no ticks or values, and the caption calls it schematic. If the text and an equation disagree, draw what the equation says and tell the user.
 
 ## 3. Choose the design
 
@@ -60,7 +60,7 @@ Read `references/vocabulary.md` (object library, options, TikZ traps) and view `
 
 ```latex
 \documentclass[border=0pt]{standalone}
-\usepackage[times]{acadfig}      % [cm] for LNCS venues (ECCV, MICCAI)
+\usepackage[times]{acadfig}      % [cm] if the draft's body is Computer Modern
 \afpalette{lagoon}
 \begin{document}
 \begin{tikzpicture}[acadfig]
@@ -104,9 +104,11 @@ In `figures/`:
   \centering
   \includegraphics{figures/figure1.pdf}  % natural size, no width= needed
   \caption{\textbf{One-sentence message.} How to read it, left to right. Symbols and colours defined. Schematic parts named.}
-  \label{fig:overview}
+  \label{fig:af-overview}
 \end{figure*}
 ```
+
+If this replaces a figure in the draft, keep that figure's `\label` and float type, and rewrite its `\Description` for the new drawing if it has one. Otherwise check that the label is not already used in the draft. Use `figure` or `figure*` even when the draft's teaser sits in a `\twocolumn[...]` block; tell the user about the slot instead of changing the float.
 
 Delete the `-preview`, `-cvd` and `-context` images. Do not edit the manuscript unless asked; give the one line to add and where. Reply briefly: show the figure path, the message it conveys, assumptions made, anything in the draft that conflicted, and any check you could not run.
 
