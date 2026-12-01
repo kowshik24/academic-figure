@@ -348,7 +348,8 @@ def cmd_context(a):
         if not ok:
             sys.exit(log[-1200:])
         out = pdf.with_name(pdf.stem + "-context.png")
-        pymupdf.open(str(Path(td) / "ctx.pdf"))[0].get_pixmap(dpi=110).save(str(out))
+        doc = pymupdf.open(str(Path(td) / "ctx.pdf"))  # figure* may float past page 1
+        next((p for p in doc if p.search_for("Figure 1:")), doc[0]).get_pixmap(dpi=110).save(str(out))
     print("look at:", out)
 
 

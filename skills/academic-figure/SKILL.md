@@ -36,7 +36,7 @@ Put this at the top of `figure1.tex` as comments. It is short, and it prevents m
 % Caption  : what moves off the canvas
 ```
 
-Every object and edge must trace to a passage in the draft. If the draft does not say it, do not draw it. Never invent numbers, layer counts, dimensions, modules or results. Schematic data (heatmaps, curves, clusters) carries no ticks or values, and the caption calls it schematic. If the text and an equation disagree, draw what the equation says and tell the user.
+Every object and edge must trace to a passage in the draft. If the draft does not say it, do not draw it. If the drawing needs a detail the draft leaves open (for example which input a frozen branch receives), draw the version that does not commit to it; if that is impossible, state the assumption in the caption and in your reply. Never invent numbers, layer counts, dimensions, modules or results. Schematic data (heatmaps, curves, clusters) carries no ticks or values, and the caption calls it schematic. If the text and an equation disagree, draw what the equation says and tell the user.
 
 ## 3. Choose the design
 
