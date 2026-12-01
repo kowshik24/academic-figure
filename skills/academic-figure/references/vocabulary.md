@@ -1,6 +1,6 @@
 # Drawing vocabulary (acadfig.sty)
 
-View `assets/gallery.png` for what each object looks like. Tested with Tectonic (XeTeX); uses only standard packages also available to pdfLaTeX and LuaLaTeX.
+View `assets/gallery.png` for what each object looks like. Tested with pdfLaTeX, LuaLaTeX and XeLaTeX (TeX Live 2026) and Tectonic.
 
 ## Objects
 `\path (x,y) pic (name) {object={options}};` places it **centred** on (x,y). Arrows attach to `name-box`. Sizes are cm.

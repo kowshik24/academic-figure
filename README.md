@@ -86,7 +86,7 @@ In `figures/` next to your paper:
 | `figure1.png` | 300 dpi preview |
 | `figure1-include.tex` | figure environment with caption and label |
 
-Add `\input{figures/figure1-include}` where the figure belongs. On Overleaf, upload the `figures/` folder. If `figure1.tex` does not compile there, the PDF still works, or switch the compiler to XeLaTeX.
+Add `\input{figures/figure1-include}` where the figure belongs. On Overleaf, upload the `figures/` folder and keep the default pdfLaTeX compiler. Tested with pdfLaTeX, LuaLaTeX and XeLaTeX (TeX Live 2026) and Tectonic.
 
 ## 5. Troubleshooting
 

@@ -31,12 +31,14 @@ Put this at the top of `figure1.tex` as comments. It is short, and it prevents m
 % Delta    : what is NEW versus standard practice (this becomes the hero, and only this)
 % Archetype: from references/design.md     Size: W x H in cm, at print scale
 % Objects  : input -> intermediates -> output, each with the thing that will be DRAWN
-% Edges    : source -> target : meaning (data / loss / shared / frozen)     [section or eq.]
+% Edges    : source -> target : meaning (data / loss / shared / frozen)     [section: "exact words" or eq.]  or  [INFERRED]
 % Labels   : every word that will appear, verbatim from the paper's terms and notation
 % Caption  : what moves off the canvas
 ```
 
-Every object and edge must trace to a passage in the draft. If the draft does not say it, do not draw it. If the drawing needs a detail the draft leaves open (for example which input a frozen branch receives), draw the version that does not commit to it; if that is impossible, state the assumption in the caption and in your reply. Never invent numbers, layer counts, dimensions, modules or results. Schematic data (heatmaps, curves, clusters) carries no ticks or values, and the caption calls it schematic. If the text and an equation disagree, draw what the equation says and tell the user.
+Every object and edge must trace to a passage in the draft. If the draft does not say it, do not draw it. If the drawing needs a detail the draft leaves open (for example which input a frozen branch receives), draw the version that does not commit to it; if that is impossible, mark it `[INFERRED]` in the contract and state it in both the caption and your reply.
+
+Check both ends of every edge against the quoted words. An end more specific than the words is inferred, however obvious it seems: "extracted by the model" does not say the encoder, so attach the arrow to the whole model. Before delivering, count the `[INFERRED]` edges and confirm each one appears in the caption and the reply. Never invent numbers, layer counts, dimensions, modules or results. Schematic data (heatmaps, curves, clusters) carries no ticks or values, and the caption calls it schematic. If the text and an equation disagree, draw what the equation says and tell the user.
 
 ## 3. Choose the design
 
