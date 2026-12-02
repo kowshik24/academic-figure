@@ -73,6 +73,14 @@ Open your assistant in the folder that holds your paper:
 
 The draft can be `.tex` (best: the real page width is measured), PDF, Word, Markdown or pasted text. The assistant must be able to run commands and view images, otherwise it cannot check its own drawing.
 
+Tested so far (December 2026, macOS):
+
+| Assistant | Install | Real run |
+|---|---|---|
+| Claude Code | yes | yes, several papers |
+| Codex | yes | yes, one short draft; lint passes, assumptions flagged; needs a sandbox workaround, see Troubleshooting |
+| Cursor, Gemini CLI, Copilot, OpenCode, Cline, Windsurf, Antigravity | yes | not yet |
+
 Useful additions to the prompt: *"for CVPR"*, *"single column"*, *"use these brand colours"*, *"focus on the routing module"*. Then refine in plain words: *"make the encoder smaller"*, *"less text"*.
 
 ## 4. What you get
@@ -96,6 +104,7 @@ Add `\input{figures/figure1-include}` where the figure belongs. On Overleaf, upl
 | Another figure skill starts instead | name this one, or disable the other |
 | `No TeX engine found` | install Tectonic or TeX Live |
 | `PyMuPDF is missing` | `python3 -m pip install pymupdf` |
+| Tectonic crashes in Codex (`event loop thread panicked` or `Attempted to create a NULL object`) | Codex's macOS sandbox blocks Tectonic's network code, even with `--only-cached`. Let Codex run the build outside the sandbox when it asks. TeX Live inside the sandbox is untested |
 | `probe failed` while measuring | harmless; the size comes from `references/venues.md` |
 
 ## 6. How it works
