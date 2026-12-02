@@ -96,7 +96,7 @@ In `figures/`:
 
 - `figure1.tex` and `acadfig.sty`: editable source, compiles alone
 - `figure1.pdf`: vector, embed this in the paper
-- `figure1.png`: 300 dpi preview
+- `figure1.png`: 1200 dpi raster copy (the PDF is vector; use it in the paper)
 - `figure1-include.tex`: ready to `\input`
 
 ```latex

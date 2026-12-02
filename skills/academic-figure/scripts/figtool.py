@@ -294,11 +294,11 @@ def lint(pdf, width_bp):
 
 # ------------------------------------------------------------------ previews
 def previews(pdf):
-    """PNG (300 dpi), and a strip with colour / grayscale / deuteranopia."""
+    """PNG (1200 dpi), and a strip with colour / grayscale / deuteranopia."""
     doc = pymupdf.open(pdf)
     page = doc[0]
     stem = Path(pdf).with_suffix("")
-    page.get_pixmap(dpi=300).save(f"{stem}.png")
+    page.get_pixmap(dpi=1200).save(f"{stem}.png")
     page.get_pixmap(dpi=200).save(f"{stem}-preview.png")
     pm = page.get_pixmap(dpi=110, alpha=False)
     src, n = pm.samples, pm.n
