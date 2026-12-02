@@ -54,9 +54,31 @@ def compile_tex(tex, cwd, tolerant=False):
     pdf = Path(cwd) / f"{stem}.pdf"
     pdf.unlink(missing_ok=True)   # a stale PDF must never pass as a fresh build
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=300)
+    if e == "tectonic" and r.returncode and "panicked" in r.stderr:
+        bundle = tectonic_local_bundle()  # sandboxes (Codex) crash Tectonic's network code
+        if bundle:
+            print("note: Tectonic crashed reaching the network; rebuilding from its local cache", file=sys.stderr)
+            r = subprocess.run(cmd[:3] + ["--bundle", str(bundle), "--only-cached"] + cmd[3:], cwd=cwd,
+                               capture_output=True, text=True, errors="replace", timeout=300)
+            shutil.rmtree(bundle, ignore_errors=True)
     logf = Path(cwd) / f"{stem}.log"
     log = (logf.read_text(errors="replace") if logf.exists() else "") + "\n" + r.stdout + r.stderr
     return r.returncode == 0 and pdf.exists(), log
+
+
+def tectonic_local_bundle():
+    """Wrap Tectonic's download cache as a bundle directory it can use offline, or None."""
+    bases = [Path.home() / "Library/Caches/Tectonic",
+             Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "Tectonic"]
+    dirs = [d for b in bases for d in (b / "bundles/data").glob("*") if d.is_dir()]
+    if not dirs:
+        return None
+    src = max(dirs, key=lambda d: d.stat().st_mtime)
+    tmp = Path(tempfile.mkdtemp(prefix="af_bundle_"))
+    for f in src.iterdir():
+        (tmp / f.name).symlink_to(f)
+    (tmp / "SHA256SUM").write_text(src.name + "\n")  # a directory bundle must name its digest
+    return tmp
 
 
 # ------------------------------------------------------------------ measure

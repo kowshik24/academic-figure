@@ -78,7 +78,7 @@ Tested so far (December 2026, macOS):
 | Assistant | Install | Real run |
 |---|---|---|
 | Claude Code | yes | yes, several papers |
-| Codex | yes | yes, one short draft; lint passes, assumptions flagged; needs a sandbox workaround, see Troubleshooting |
+| Codex | yes | yes, one short draft; lint passes, assumptions flagged; Tectonic needs its local cache inside the sandbox, see Troubleshooting |
 | Cursor, Gemini CLI, Copilot, OpenCode, Cline, Windsurf, Antigravity | yes | not yet |
 
 Useful additions to the prompt: *"for CVPR"*, *"single column"*, *"use these brand colours"*, *"focus on the routing module"*. Then refine in plain words: *"make the encoder smaller"*, *"less text"*.
@@ -104,7 +104,7 @@ Add `\input{figures/figure1-include}` where the figure belongs. On Overleaf, upl
 | Another figure skill starts instead | name this one, or disable the other |
 | `No TeX engine found` | install Tectonic or TeX Live |
 | `PyMuPDF is missing` | `python3 -m pip install pymupdf` |
-| Tectonic crashes in Codex (`event loop thread panicked` or `Attempted to create a NULL object`) | Codex's macOS sandbox blocks Tectonic's network code, even with `--only-cached`. Let Codex run the build outside the sandbox when it asks. TeX Live inside the sandbox is untested |
+| Tectonic crashes in Codex (`event loop thread panicked` or `Attempted to create a NULL object`) | Codex's macOS sandbox blocks Tectonic's network code. `figtool.py` now retries from Tectonic's local cache, which works once Tectonic has downloaded the packages outside the sandbox (run any build there once). Otherwise let Codex run the build outside the sandbox |
 | `probe failed` while measuring | harmless; the size comes from `references/venues.md` |
 
 ## 6. How it works
